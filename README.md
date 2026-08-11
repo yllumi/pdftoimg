@@ -5,34 +5,40 @@ Alat untuk mengkonversi file PDF menjadi gambar (PNG/JPEG). Mendukung dua sumber
 
 Ada **dua versi** dengan kelebihan masing-masing:
 
-| | `index.html` (client-side) | `server/convert.php` (server-side) |
+| | `index.php` (client-side) | `server/convert.php` (server-side) |
 |---|---|---|
 | Cara kerja | Diproses di browser pakai [pdf.js](https://mozilla.github.io/pdf.js/) | Diproses di server pakai Ghostscript |
 | Upload file | ✅ | ✅ |
 | Link URL | ⚠️ Hanya bila server tujuan mengizinkan CORS | ✅ Bisa URL apa pun |
-| Butuh server | ❌ (cukup buka file-nya) | ✅ PHP + Ghostscript |
+| Butuh server | ✅ server web apa pun (PHP atau statis) | ✅ PHP + Ghostscript |
 | Privasi | Data tidak pernah meninggalkan browser | File dikirim ke server |
-| Download | Per gambar + ZIP | Per gambar + ZIP (ZIP via ekstensi `zip`/CLI) |
+| Download | Per gambar + ZIP (JSZip) | Per gambar + ZIP (via ekstensi `zip`/CLI) |
 
-> **Rekomendasi:** Untuk kasus umum, pakai `index.html` (buka langsung di browser,
-> tanpa perlu server). Untuk URL yang diblokir CORS, gunakan `server/convert.php`.
+> **Rekomendasi:** Untuk kasus umum, pakai `index.php` — cukup disajikan lewat
+> server web apa pun (mis. `php -S` atau `python3 -m http.server`), tanpa perlu
+> Ghostscript. Untuk URL yang diblokir CORS, gunakan `server/convert.php`.
 
 ---
 
-## 1. Versi Client-side — `index.html`
+## 1. Versi Client-side — `index.php`
 
-Tidak perlu server. Buka file langsung di browser:
+Halaman antarmuka berbasis [pdf.js](https://mozilla.github.io/pdf.js/) — semua
+konversi dikerjakan di browser, tanpa mengirim file ke server. File ini tidak
+memuat kode PHP, jadi cukup disajikan lewat server web apa pun:
 
 ```bash
-# cukup klik dua kali index.html, atau jalankan server statis:
+# opsi A — PHP built-in server:
+php -S localhost:8000
+# opsi B — server statis apa pun:
 python3 -m http.server 8000
-# lalu buka http://localhost:8000
+# lalu buka http://localhost:8000/
 ```
 
 **Cara pakai:**
 1. Tab **Upload File** → klik / seret file PDF, **atau**
    Tab **Dari URL Internet** → tempel link PDF → tombol **Ambil**.
-2. Atur **Format** (PNG/JPEG), **Resolusi (DPI)**, dan **Halaman** (`all`, `1-5`, `1,3,5`).
+2. Atur **Format** (PNG/JPEG), **Resolusi** (1×–4× → 72/108/144/216/288 DPI), dan
+   **Halaman** (`all`, `1-5`, `1,3,5`).
 3. Klik **Konversi Sekarang**.
 4. Unduh tiap gambar atau **Download Semua (ZIP)**.
 
@@ -65,6 +71,10 @@ lalu akses:
 php -S localhost:8000
 # buka http://localhost:8000/server/convert.php
 ```
+
+Akses `server/convert.php` tanpa parameter (GET) akan menampilkan formulir
+sederhana untuk upload/URL; kirim data via POST atau query string untuk konversi
+langsung.
 
 ### Parameter (form POST / query string)
 
@@ -144,7 +154,7 @@ Contoh alur kerja lengkap (unduh lalu konversi):
 
 ```
 pdftoimg/
-├── index.html          # versi client-side (pdf.js), buka langsung di browser
+├── index.php           # versi client-side (pdf.js), disajikan via server web
 ├── server/
 │   └── convert.php     # versi server-side (Ghostscript)
 ├── download_list.sh    # bash: unduh massal daftar URL
@@ -158,7 +168,7 @@ pdftoimg/
 ## Catatan Keamanan
 
 - `server/convert.php` memvalidasi bahwa data yang diterima benar-benar PDF
-  (memeriksa *magic bytes* `%PDF`) dan membatasi ukuran file.
+  (memeriksa *magic bytes* `%PDF`) dan membatasi ukuran file/URL (60 MB).
 - URL hanya diizinkan `http`/`https`; input difilter agar tidak bisa menyisipkan perintah shell.
 - Semua file kerja dibuat di direktori temp dan otomatis dibersihkan setelah selesai.
 - Untuk pemakaian produksi di internet, pertimbangkan menambahkan autentikasi,
